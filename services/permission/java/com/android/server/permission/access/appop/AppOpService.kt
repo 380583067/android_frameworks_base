@@ -124,11 +124,16 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
                 // Multiple ops might map to a single permission but only one is considered the
                 // runtime appop calculations.
                 if (appOpCode == AppOpsManager.permissionToOpCode(permissionName)) {
-                    val permission =
-                        checkNotNull(permissions[permissionName]) {
+                    val permission = permissions[permissionName]
+                    if (permission == null) {
+                        // The permission definition may have been stripped at
+                        // resource-compile time by its android:featureFlag, so
+                        // degrade to a warning instead of killing system_server.
+                        Slog.w("AppOpService",
                             "Missing permission definition for permission \"$permissionName\"" +
-                                " associated with app op $appOpCode"
-                        }
+                                " associated with app op $appOpCode, skipping")
+                        return@let
+                    }
                     if (permission.isRuntime) {
                         runtimePermissionNameToAppOp[permissionName] = appOpCode
                         runtimeAppOpToPermissionNames[appOpCode] = permissionName
