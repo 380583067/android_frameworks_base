@@ -74,6 +74,15 @@ bool FileDescriptorAllowlist::IsAllowed(const std::string& path) const {
         if (path == allowlist_path) return true;
     }
 
+    // Tegra (mocha): nvhost/nvmap device nodes are legitimately held open by
+    // graphics-related code before the zygote snapshot is taken. Without this
+    // prefix rule the zygote aborts on every fork with
+    // "Not allowlisted (N): /dev/nvhost-ctrl".
+    static const char* kTegraDevicePrefixes[] = {"/dev/nvhost", "/dev/nvmap"};
+    for (const auto& prefix : kTegraDevicePrefixes) {
+        if (android::base::StartsWith(path, prefix)) return true;
+    }
+
     // Check any paths added to the dynamic allowlist.
     for (const auto& allowlist_path : allowlist_) {
         if (path == allowlist_path) return true;
